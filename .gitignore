@@ -51,13 +51,18 @@ backend/models/
 *.sqlite3
 *.log
 
-# Frontend dependencies and generated output
-node_modules/
+# Frontend dependencies, caches, and generated output
 frontend/node_modules/
 frontend/dist/
 frontend/.vite/
+frontend/.vite-temp/
 frontend/coverage/
-*.tsbuildinfo
+frontend/*.tsbuildinfo
+frontend/.eslintcache
+frontend/npm-debug.log*
+frontend/yarn-debug.log*
+frontend/yarn-error.log*
+frontend/pnpm-debug.log*
 
 # Extracted/generated sample working directories
 generali_samples/

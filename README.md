@@ -10,7 +10,10 @@ The codebase follows **Clean Architecture** patterns, decoupling storage, comput
 - **Local OCR Engine Core (`ocr_service.py`)**: Automatically selects **PaddleOCR** as primary (highly effective for mixed and handwritten lines) with a secondary fallback to **Tesseract** if OCR confidence ratings drop.
 - **Audit Field Extractor Service (`extraction_service.py`)**: To mitigate risks associated with dynamic layouts in V1, a template-matching label router maps coordinates, applies regular expressions, and returns strict confidence ratings computed as:
   $$\text{Confidence} = (\text{OCR\_Confidence} \times 0.4) + (\text{Regex\_Match} \times 0.3) + (\text{Proximity\_Distance\_Factor} \times 0.3)$$
-- **SaaS Dashboard (React / TypeScript / Zustand)**: Features real-time state tracking, PDF/Image preview panes, detailed JSON export tabs, and processing logs tracking background pipeline tasks.
+- **Operator Workspace (React / TypeScript)**: Stages document batches, provides session-only previews, limits concurrent processing, monitors jobs, and presents retained extraction results without implying that source documents remain stored.
+
+Frontend setup, routes, architecture, and integration rules are documented in
+[`frontend/README.md`](frontend/README.md).
 
 ---
 
@@ -53,28 +56,24 @@ AI_doc_extraction_sys/
 ├─ frontend/
 │  ├─ src/
 │  │   ├─ components/
-│  │   │   ├─ Navbar.tsx
-│  │   │   ├─ Sidebar.tsx
-│  │   │   ├─ Header.tsx
-│  │   │   ├─ UploadZone.tsx
-│  │   │   ├─ PdfViewer.tsx
-│  │   │   ├─ ImageViewer.tsx
+│  │   │   ├─ AppShell.tsx
+│  │   │   ├─ LocalPreview.tsx
 │  │   │   ├─ ExtractionPanel.tsx
-│  │   │   ├─ JsonViewer.tsx
-│  │   │   ├─ ProcessingTimeline.tsx
-│  │   │   └─ StatusBadge.tsx
+│  │   │   └─ ProcessingTimeline.tsx
 │  │   ├─ pages/
-│  │   │   ├─ Dashboard.tsx
-│  │   │   ├─ UploadWorkspace.tsx
-│  │   │   ├─ ExtractionResults.tsx
-│  │   │   ├─ ProcessingLogs.tsx
-│  │   │   └─ Settings.tsx
+│  │   │   ├─ Workspace.tsx
+│  │   │   ├─ History.tsx
+│  │   │   ├─ DocumentDetail.tsx
+│  │   │   └─ Diagnostics.tsx
 │  │   ├─ store/
 │  │   │   └─ documentStore.ts
 │  │   ├─ services/
 │  │   │   └─ api.ts
 │  │   ├─ types/
 │  │   │   └─ index.ts
+│  │   ├─ utils/
+│  │   │   ├─ batch.ts
+│  │   │   └─ files.ts
 │  │   ├─ App.tsx
 │  │   ├─ main.tsx
 │  │   └─ index.css
