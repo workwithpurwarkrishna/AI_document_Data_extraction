@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { Menu, Moon, Sun, UploadCloud, X } from 'lucide-react';
+import { Activity, FileClock, Menu, Moon, Sun, UploadCloud, X } from 'lucide-react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { useDocumentStore } from '../store/documentStore';
 
 const links = [
   { to: '/', label: 'Workspace', icon: UploadCloud },
+  { to: '/history', label: 'History', icon: FileClock },
+  { to: '/diagnostics', label: 'Diagnostics', icon: Activity },
 ];
 
 export function AppShell() {
