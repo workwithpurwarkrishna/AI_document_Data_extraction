@@ -13,6 +13,5 @@
 | Structured JSON | Versioned extraction response schema | API lifecycle tests |
 | Temporary-file cleanup | Worker `finally`-equivalent terminal cleanup and delete endpoint | `test_worker.py` |
 | Concurrent requests | Separate API and persistent worker queue, SQLite WAL | job/storage concurrency tests |
-| API documentation | FastAPI OpenAPI and operating guide | `/docs` smoke test |
+| API documentation | FastAPI OpenAPI, frontend integration contract, and operating guide | `/docs` smoke test and frontend contract review |
 | Deployment guide | Docker Compose and backend README | deployment smoke test |
-

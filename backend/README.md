@@ -35,6 +35,9 @@ python -m app.core.workers.extraction_worker
 
 Swagger is available at `http://localhost:8000/docs`.
 
+Frontend integration details, response examples, polling behavior, and error
+handling are documented in [docs/frontend-integration.md](docs/frontend-integration.md).
+
 ## Optional Local Models
 
 Install `requirements-models.txt`, provision TrOCR once, and let PaddleOCR cache
@@ -62,6 +65,10 @@ curl http://localhost:8000/api/v1/jobs/JOB_ID
 curl http://localhost:8000/api/v1/document/DOCUMENT_ID
 curl -X DELETE http://localhost:8000/api/v1/document/DOCUMENT_ID
 ```
+
+The frontend should poll `GET /api/v1/jobs/{job_id}` while a job is `QUEUED` or
+`PROCESSING`, then fetch `GET /api/v1/document/{document_id}` after the job
+reaches `COMPLETED` or `FAILED`. Do not poll the extraction trigger endpoint.
 
 ## Tests And Accuracy
 
