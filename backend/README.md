@@ -96,6 +96,20 @@ be measured honestly.
 
 ## Docker
 
+The recommended full-stack command runs from the repository root and includes
+automatic first-run OCR model provisioning:
+
+```bash
+docker compose up --build --wait
+```
+
+The `model-init` service downloads required PaddleOCR and TrOCR assets into a
+persistent named volume, then exits. API and worker services start only after
+model provisioning succeeds. Later starts reuse the volume and can run offline.
+
+The backend-only Compose file remains available for development with manually
+provisioned assets:
+
 ```bash
 cp .env.example .env
 docker compose up --build

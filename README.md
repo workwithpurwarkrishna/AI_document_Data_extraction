@@ -2,6 +2,60 @@
 
 An enterprise-grade document data extraction suite designed to process scanned documents, printed forms, mixed printed/handwritten content, and PDFs, running entirely locally on a single machine with zero external cloud dependencies.
 
+## One-Command Docker Startup
+
+Install Docker Desktop on Windows or macOS, or Docker Engine with the Compose
+plugin on Linux. From the repository root, run:
+
+```bash
+docker compose up --build --wait
+```
+
+Allocate at least 8 GB of memory and enough disk space for the backend image,
+OCR dependencies, and model cache.
+
+Then open:
+
+- Frontend: `http://localhost:3000`
+- API documentation: `http://localhost:8000/docs`
+
+The first startup downloads the required PaddleOCR and TrOCR model assets into
+the persistent `docuextract_ocr_models` Docker volume. This download is roughly
+1.4 GB and requires internet access. Later starts reuse the cached models and
+can run offline.
+
+Convenience launchers are also available:
+
+```bash
+# macOS / Linux
+./start.sh
+
+# Windows PowerShell
+.\start.ps1
+```
+
+Stop the stack without deleting retained results or models:
+
+```bash
+docker compose down
+```
+
+If ports `3000` or `8000` are already in use, choose different host ports:
+
+```bash
+# macOS / Linux
+FRONTEND_PORT=3100 API_PORT=8100 docker compose up --build --wait
+
+# Windows PowerShell
+$env:FRONTEND_PORT="3100"; $env:API_PORT="8100"; docker compose up --build --wait
+```
+
+To deliberately remove retained result metadata, logs, and downloaded models:
+
+```bash
+docker compose down --volumes
+```
+
 ## Key Design Principles & Architecture
 
 The codebase follows **Clean Architecture** patterns, decoupling storage, computer vision, text recognition, and field parsing layers into individual modules:
@@ -82,6 +136,11 @@ AI_doc_extraction_sys/
 │  ├─ tailwind.config.js
 │  ├─ vite.config.ts
 │  └─ tsconfig.json
+├─ compose.yaml
+├─ start.sh
+├─ start.ps1
+├─ stop.sh
+├─ stop.ps1
 └─ README.md
 ```
 

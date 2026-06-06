@@ -38,20 +38,24 @@ not set.
 
 ## Run With Docker
 
-```bash
-docker build -t docuextract-frontend frontend
-docker run --name docuextract-frontend --rm -p 3000:3000 docuextract-frontend
-```
-
-Stop the container with:
+The recommended full-stack command is run from the repository root:
 
 ```bash
-docker stop docuextract-frontend
+docker compose up --build --wait
 ```
 
-The current frontend Docker image uses the default API URL at build time. For a
-different API URL, run the Vite development server or extend the Dockerfile to
-accept and set `VITE_API_URL` during its build stage.
+The frontend Nginx container proxies `/api/` to the Compose API service, so it
+works through the same browser host on Windows, Linux, macOS, and remote Docker
+hosts.
+
+Stop the full stack with:
+
+```bash
+docker compose down
+```
+
+When running Vite directly, set `VITE_API_URL` because the development server
+does not use the production Nginx proxy.
 
 ## Commands
 
