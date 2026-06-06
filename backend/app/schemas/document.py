@@ -39,6 +39,8 @@ class ExtractionData(BaseModel):
     fields: Dict[str, ExtractedField]
     tables: List[ExtractedTable] = Field(default_factory=list)
     warnings: List[str] = Field(default_factory=list)
+    raw_text: Optional[str] = None
+    paragraphs: Optional[List[str]] = None
 
 
 class ProcessingEvent(BaseModel):

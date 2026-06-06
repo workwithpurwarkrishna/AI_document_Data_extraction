@@ -67,9 +67,9 @@ class ExtractionWorker:
             )
             blocks = []
             for index, page in enumerate(pages):
-                page_blocks = await self.ocr.perform_ocr(
-                    page["variants"]["denoised"], page["page"], variant="denoised"
-                )
+                page_blocks = await self.ocr.perform_ocr_multi_variant(page["variants"], page["page"])
+                if self.ocr.trocr:
+                    page_blocks = self._upgrade_low_confidence(page_blocks, page["variants"].get("original", ""))
                 blocks.extend(page_blocks)
                 progress = 30 + int(((index + 1) / len(pages)) * 40)
                 self.storage.update_job_progress(
@@ -133,6 +133,26 @@ class ExtractionWorker:
             return
         self._cleanup(job["document_id"])
         self.storage.fail_job(job["id"], code, message, int((time.monotonic() - start) * 1000))
+
+    def _upgrade_low_confidence(self, blocks, original_image_path: str):
+        """Re-run TrOCR on blocks with low OCR confidence and replace text when the result is non-empty."""
+        if not original_image_path:
+            return blocks
+        upgraded = []
+        for block in blocks:
+            if block["confidence"] < 0.5 and block.get("text", "").strip():
+                try:
+                    result = self.ocr.recognize_handwriting_region(original_image_path, block["bounding_box"])
+                    if result["text"]:
+                        block = {**block, "text": result["text"], "source_engine": "trocr", "confidence": result["confidence"]}
+                        logger.info(
+                            "TrOCR upgrade page={} original_engine={} new_text={}",
+                            block["page"], block.get("source_engine"), result["text"][:40],
+                        )
+                except Exception:
+                    pass
+            upgraded.append(block)
+        return upgraded
 
     def _cleanup(self, document_id: str) -> None:
         self.ingestion.cleanup_document_files(document_id)

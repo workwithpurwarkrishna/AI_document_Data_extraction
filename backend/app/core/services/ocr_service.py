@@ -2,7 +2,7 @@ import os
 from collections import defaultdict
 from pathlib import Path
 from time import monotonic
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 from PIL import Image
 from loguru import logger
@@ -159,6 +159,54 @@ class OCRService:
             output.append(self._block(text, confidence, box, page, "tesseract", variant))
         return output
 
+    async def perform_ocr_multi_variant(self, variants: Dict[str, str], page_num: int) -> List[Dict[str, Any]]:
+        """Run OCR on thresholded + denoised variants and merge, keeping the higher-confidence reading per region."""
+        all_blocks: List[Dict[str, Any]] = []
+        last_error: Optional[Exception] = None
+        for variant_name in ("thresholded", "denoised"):
+            path = variants.get(variant_name)
+            if not path:
+                continue
+            try:
+                blocks = await self.perform_ocr(path, page_num, variant=variant_name)
+                all_blocks.extend(blocks)
+            except OCRException as exc:
+                last_error = exc
+                logger.warning("OCR variant={} skipped page={} reason={}", variant_name, page_num, exc.message)
+        if not all_blocks:
+            if last_error:
+                raise last_error
+            raise OCRException("No variant produced OCR results.", details={"page": page_num})
+        return self._merge_blocks(all_blocks)
+
+    def _iou(self, a: Dict[str, float], b: Dict[str, float]) -> float:
+        ax1, ay1 = a["x"], a["y"]
+        ax2, ay2 = ax1 + a["width"], ay1 + a["height"]
+        bx1, by1 = b["x"], b["y"]
+        bx2, by2 = bx1 + b["width"], by1 + b["height"]
+        inter_w = max(0.0, min(ax2, bx2) - max(ax1, bx1))
+        inter_h = max(0.0, min(ay2, by2) - max(ay1, by1))
+        inter = inter_w * inter_h
+        union = (ax2 - ax1) * (ay2 - ay1) + (bx2 - bx1) * (by2 - by1) - inter
+        return inter / union if union > 0 else 0.0
+
+    def _merge_blocks(self, blocks: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        merged: List[Dict[str, Any]] = []
+        used: set = set()
+        for i, block in enumerate(blocks):
+            if i in used:
+                continue
+            best = block
+            for j in range(i + 1, len(blocks)):
+                if j in used or blocks[j]["page"] != block["page"]:
+                    continue
+                if self._iou(block["bounding_box"], blocks[j]["bounding_box"]) > 0.3:
+                    used.add(j)
+                    if blocks[j]["confidence"] > best["confidence"]:
+                        best = blocks[j]
+            merged.append(best)
+        return merged
+
     def recognize_handwriting(self, image_path: str) -> Dict[str, Any]:
         if not self.trocr:
             raise OCRException("Local TrOCR model is unavailable.", details={"engine": "trocr"})
@@ -167,3 +215,22 @@ class OCRService:
         generated = model.generate(pixels)
         text = processor.batch_decode(generated, skip_special_tokens=True)[0]
         return {"text": text, "confidence": 0.7, "source_engine": "trocr"}
+
+    def recognize_handwriting_region(self, image_path: str, bounding_box: Dict[str, float]) -> Dict[str, Any]:
+        """Crop a bounding box region from image_path and run TrOCR on it."""
+        if not self.trocr:
+            raise OCRException("Local TrOCR model is unavailable.", details={"engine": "trocr"})
+        img = Image.open(image_path).convert("RGB")
+        pad = 4
+        x1 = max(0, int(bounding_box["x"]) - pad)
+        y1 = max(0, int(bounding_box["y"]) - pad)
+        x2 = min(img.width, int(bounding_box["x"] + bounding_box["width"]) + pad)
+        y2 = min(img.height, int(bounding_box["y"] + bounding_box["height"]) + pad)
+        if x2 <= x1 or y2 <= y1:
+            raise OCRException("Bounding box produced an empty crop.", details={"bounding_box": bounding_box})
+        cropped = img.crop((x1, y1, x2, y2))
+        processor, model = self.trocr
+        pixels = processor(images=cropped, return_tensors="pt").pixel_values.to(self.trocr_device)
+        generated = model.generate(pixels)
+        text = processor.batch_decode(generated, skip_special_tokens=True)[0]
+        return {"text": text.strip(), "confidence": 0.7, "source_engine": "trocr"}

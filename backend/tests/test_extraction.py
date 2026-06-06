@@ -36,3 +36,14 @@ def test_currency_normalization_does_not_corrupt_dollar_regex():
     value, valid = ExtractionService()._normalize("$1,200.00", "currency")
     assert value == "$1,200.00"
     assert valid is True
+
+
+def test_noise_filter_preserves_numeric_values_and_form_headings():
+    service = ExtractionService()
+    blocks = [
+        block("CLAIM DETAILS", 0, 0),
+        block("123456", 0, 30),
+        block("Uni Pin Fine Line", 0, 60),
+    ]
+
+    assert [item["text"] for item in service._filter_noise_blocks(blocks)] == ["CLAIM DETAILS", "123456"]

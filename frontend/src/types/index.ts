@@ -35,6 +35,8 @@ export interface ExtractionData {
   fields: Record<string, ExtractedField>;
   tables: ExtractedTable[];
   warnings: string[];
+  raw_text?: string;
+  paragraphs?: string[];
 }
 
 export interface ProcessingEvent {
